@@ -27,7 +27,7 @@ import {
   catchUno,
   timeoutTurn,
   topCard
-} from "./game-engine.js";
+} from "./game-engine.js?v=2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyABqkhpL1SMRzRJ9GQLjjZE2IryqpAvMPw",
