@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#090b19" />
+    <meta
+      name="description"
+      content="Uno Pro Max — arkadaşlarınla 2–4 kişilik gerçek zamanlı online kart oyunu."
+    />
+    <meta property="og:title" content="Uno Pro Max" />
+    <meta property="og:description" content="Odanı kur, kodu paylaş ve kartlarını konuştur." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://brbrsxlegacy.github.io/Uno-flip-/pro-max/" />
+    <link rel="canonical" href="https://brbrsxlegacy.github.io/Uno-flip-/pro-max/" />
+    <title>Uno Pro Max</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <header class="topbar" id="topbar">
+      <button class="brand" type="button" data-action="home" aria-label="Ana sayfa">
+        <span class="brand-mark" aria-hidden="true"><i>U</i><i>+</i></span>
+        <span class="brand-copy"><strong>UNO</strong><small>PRO MAX</small></span>
+      </button>
+      <div class="topbar-actions">
+        <div class="connection-pill is-connecting" id="connectionPill" role="status">
+          <span></span><b>Bağlanıyor</b>
+        </div>
+        <button class="icon-button" type="button" data-action="open-help" aria-label="Nasıl oynanır">?</button>
+        <button class="icon-button" type="button" data-action="open-preferences" aria-label="Ayarlar">⚙</button>
+      </div>
+    </header>
+
+    <main id="app">
+      <section class="screen home-screen is-active" id="homeScreen" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <div class="eyebrow"><span></span> CANLI • 2–4 OYUNCU</div>
+          <h1 id="heroTitle">Kartlarını konuştur.<br /><em>Masayı sen yönet.</em></h1>
+          <p>
+            Odanı kur, kodu arkadaşlarına at ve saniyeler içinde oyuna gir.
+            Zincirleme cezalar, UNO yakalama ve hızlı turlarla tam rekabet.
+          </p>
+          <div class="hero-badges" aria-label="Özellikler">
+            <span>⚡ Anlık oyun</span><span>🔒 Özel oda kodu</span><span>📱 Mobil uyumlu</span>
+          </div>
+        </div>
+
+        <div class="hero-stage" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="show-card show-red"><span>7</span><b>7</b><span>7</span></div>
+          <div class="show-card show-blue"><span>↻</span><b>↻</b><span>↻</span></div>
+          <div class="show-card show-wild"><span>+4</span><b>+</b><span>+4</span></div>
+          <div class="floating-chip chip-one">+2 ZİNCİR</div>
+          <div class="floating-chip chip-two">UNO!</div>
+        </div>
+
+        <div class="launch-panel panel">
+          <div class="panel-heading">
+            <div>
+              <span class="step-label">OYUNCU PROFİLİ</span>
+              <h2>Masaya nasıl oturacaksın?</h2>
+            </div>
+            <span class="mini-live"><i></i> Firebase canlı</span>
+          </div>
+
+          <label class="field-label" for="playerName">Oyuncu adı</label>
+          <div class="input-shell">
+            <span id="selectedAvatarPreview">🦊</span>
+            <input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Adını yaz" />
+            <small id="nameCounter">0/16</small>
+          </div>
+
+          <fieldset class="avatar-fieldset">
+            <legend>Avatarını seç</legend>
+            <div class="avatar-grid" id="avatarGrid">
+              <button type="button" class="avatar-option is-selected" data-avatar="🦊" aria-label="Tilki">🦊</button>
+              <button type="button" class="avatar-option" data-avatar="🐼" aria-label="Panda">🐼</button>
+              <button type="button" class="avatar-option" data-avatar="👾" aria-label="Uzaylı">👾</button>
+              <button type="button" class="avatar-option" data-avatar="🔥" aria-label="Ateş">🔥</button>
+              <button type="button" class="avatar-option" data-avatar="🥷" aria-label="Ninja">🥷</button>
+              <button type="button" class="avatar-option" data-avatar="🤖" aria-label="Robot">🤖</button>
+              <button type="button" class="avatar-option" data-avatar="🐲" aria-label="Ejderha">🐲</button>
+              <button type="button" class="avatar-option" data-avatar="⚡" aria-label="Şimşek">⚡</button>
+            </div>
+          </fieldset>
+
+          <div class="launch-actions">
+            <button class="primary-button" type="button" data-action="open-create">
+              <span><b>Yeni oda kur</b><small>Kuralları sen seç</small></span><i>→</i>
+            </button>
+            <button class="secondary-button" type="button" data-action="open-join">
+              <span><b>Kodla katıl</b><small>Arkadaşının odasına gir</small></span><i>#</i>
+            </button>
+          </div>
+          <button class="resume-card is-hidden" id="resumeCard" type="button" data-action="resume-room">
+            <span>↩</span><b><small>SON ODA</small><strong id="resumeText">Oyuna geri dön</strong></b><i>Devam et →</i>
+          </button>
+        </div>
+
+        <div class="feature-strip">
+          <article><span>01</span><div><b>Akıllı oda sistemi</b><p>Bağlantın kopsa bile aynı odaya geri dön.</p></div></article>
+          <article><span>02</span><div><b>Ev kuralları</b><p>Başlangıç eli, süre ve ceza seçeneklerini değiştir.</p></div></article>
+          <article><span>03</span><div><b>Gerçek rekabet</b><p>UNO kaçıranı 5 saniye içinde yakala.</p></div></article>
+        </div>
+      </section>
+
+      <section class="screen lobby-screen" id="lobbyScreen" aria-labelledby="lobbyTitle">
+        <div class="lobby-header">
+          <div>
+            <span class="eyebrow"><span></span> ODA HAZIR</span>
+            <h1 id="lobbyTitle">Takımını topla.</h1>
+            <p>En az iki oyuncu geldiğinde oda sahibi oyunu başlatabilir.</p>
+          </div>
+          <div class="room-code-card">
+            <small>ODA KODU</small>
+            <strong id="lobbyRoomCode">••••••</strong>
+            <button type="button" data-action="copy-code">Kopyala</button>
+          </div>
+        </div>
+
+        <div class="lobby-layout">
+          <section class="panel player-panel">
+            <div class="section-title"><div><span>OYUNCULAR</span><h2>Masadakiler</h2></div><b id="playerCount">0 / 4</b></div>
+            <div class="player-list" id="lobbyPlayers"></div>
+            <div class="invite-box">
+              <span>🔗</span>
+              <div><b>Arkadaşlarını davet et</b><small>Kodu veya oda bağlantısını paylaş.</small></div>
+              <button type="button" data-action="share-room">Paylaş</button>
+            </div>
+          </section>
+
+          <aside class="panel rules-panel">
+            <div class="section-title"><div><span>ODA AYARLARI</span><h2>Ev kuralları</h2></div><button class="text-button" id="editRulesButton" type="button" data-action="edit-rules">Düzenle</button></div>
+            <div class="rule-summary" id="ruleSummary"></div>
+            <div class="host-tip" id="hostTip"><span>👑</span><p>Oyunu yalnızca oda sahibi başlatabilir.</p></div>
+            <button class="start-button" id="startButton" type="button" data-action="start-game" disabled>
+              <span>OYUNU BAŞLAT</span><i>→</i>
+            </button>
+            <button class="leave-button" type="button" data-action="leave-room">Odadan ayrıl</button>
+          </aside>
+        </div>
+      </section>
+
+      <section class="screen game-screen" id="gameScreen" aria-label="Oyun masası">
+        <div class="game-hud">
+          <div class="hud-room"><small>ODA</small><b id="gameRoomCode">••••••</b><button type="button" data-action="copy-code">⧉</button></div>
+          <div class="turn-banner" id="turnBanner"><span></span><b>Oyun hazırlanıyor</b><small id="turnSubtext"></small></div>
+          <button class="hud-menu" type="button" data-action="open-game-menu" aria-label="Oyun menüsü">☰</button>
+        </div>
+
+        <div class="game-board" id="gameBoard">
+          <div class="opponents" id="opponents"></div>
+
+          <div class="table-center">
+            <div class="reaction-layer" id="reactionLayer" aria-live="polite"></div>
+            <div class="last-action" id="lastAction">Oyun başladı</div>
+            <div class="pile-zone">
+              <button class="card-pile deck-pile" type="button" data-action="draw-card" id="deckPile" aria-label="Kart çek">
+                <span class="deck-count" id="deckCount">0</span>
+                <div class="card-back"><i>U+</i></div>
+              </button>
+              <div class="direction-orb" id="directionOrb" aria-label="Oyun yönü">↻</div>
+              <div class="card-pile discard-pile" id="discardPile" aria-label="Atılan son kart"></div>
+            </div>
+            <div class="pending-badge is-hidden" id="pendingBadge">CEZA +2</div>
+            <button class="catch-button is-hidden" id="catchButton" type="button" data-action="catch-uno">🚨 UNO DEMEDİ!</button>
+          </div>
+
+          <div class="self-zone">
+            <div class="timer-track"><i id="timerFill"></i></div>
+            <div class="hand-scroll" id="playerHand" aria-label="Elindeki kartlar"></div>
+            <div class="self-controls">
+              <div class="self-profile" id="selfProfile"></div>
+              <div class="main-actions">
+                <button class="uno-button" id="unoButton" type="button" data-action="say-uno" disabled>UNO!</button>
+                <button class="draw-button" id="drawButton" type="button" data-action="draw-card" disabled><span>ÇEK</span><small id="drawCountLabel">1 kart</small></button>
+              </div>
+              <div class="reaction-menu" aria-label="Hızlı tepkiler">
+                <button type="button" data-action="react" data-emoji="🔥">🔥</button>
+                <button type="button" data-action="react" data-emoji="😎">😎</button>
+                <button type="button" data-action="react" data-emoji="😂">😂</button>
+                <button type="button" data-action="react" data-emoji="😱">😱</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+
+    <dialog class="app-dialog compact-dialog" id="joinDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">ODAYA KATIL</span>
+      <h2>Kodu yaz, masaya otur.</h2>
+      <p>Arkadaşının gönderdiği 6 haneli oda kodunu gir.</p>
+      <label class="field-label" for="roomCodeInput">Oda kodu</label>
+      <input class="code-input" id="roomCodeInput" maxlength="6" inputmode="text" autocomplete="off" placeholder="ABC123" />
+      <button class="primary-submit" type="button" data-action="join-room">Odaya gir <span>→</span></button>
+    </dialog>
+
+    <dialog class="app-dialog settings-dialog" id="rulesDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">EV KURALLARI</span>
+      <h2>Bu masa senin.</h2>
+      <p>Oyun başlamadan önce kuralları istediğin gibi ayarla.</p>
+      <div class="settings-grid">
+        <label><span>Başlangıç kartı<small>Her oyuncunun ilk eli</small></span><select id="settingStartingCards"><option value="5">5 kart</option><option value="7" selected>7 kart</option><option value="10">10 kart</option></select></label>
+        <label><span>Tur süresi<small>Süre dolarsa otomatik çeker</small></span><select id="settingTurnTimer"><option value="0">Sınırsız</option><option value="20">20 saniye</option><option value="30">30 saniye</option><option value="45" selected>45 saniye</option><option value="60">60 saniye</option></select></label>
+        <label><span>Maç uzunluğu<small>Kaç el kazanan şampiyon</small></span><select id="settingRounds"><option value="1">1 galibiyet</option><option value="3" selected>3 galibiyet</option><option value="5">5 galibiyet</option></select></label>
+        <label><span>UNO cezası<small>UNO demeyene çekilecek kart</small></span><select id="settingUnoPenalty"><option value="2" selected>+2 kart</option><option value="4">+4 kart</option></select></label>
+        <label><span>Çekme kuralı<small>Kart yoksa nasıl çekilecek</small></span><select id="settingDrawMode"><option value="single" selected>Tek kart çek</option><option value="untilPlayable">Oynayana kadar çek</option></select></label>
+        <label><span>Masa teması<small>Herkes aynı temayı görür</small></span><select id="settingTheme"><option value="neon" selected>Neon Arena</option><option value="ice">Buz Sarayı</option><option value="sunset">Gün Batımı</option></select></label>
+      </div>
+      <label class="toggle-row"><span><b>Ceza zinciri</b><small>+2 üstüne +2, +4 üstüne +4 atılabilir.</small></span><input id="settingStacking" type="checkbox" checked /><i></i></label>
+      <button class="primary-submit" type="button" data-action="save-rules">Ayarları kaydet <span>✓</span></button>
+    </dialog>
+
+    <dialog class="app-dialog color-dialog" id="colorDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">RENK SEÇ</span>
+      <h2>Sıradaki rengi belirle.</h2>
+      <div class="color-grid">
+        <button type="button" data-action="choose-color" data-color="red"><i></i>Kırmızı</button>
+        <button type="button" data-action="choose-color" data-color="blue"><i></i>Mavi</button>
+        <button type="button" data-action="choose-color" data-color="green"><i></i>Yeşil</button>
+        <button type="button" data-action="choose-color" data-color="yellow"><i></i>Sarı</button>
+      </div>
+    </dialog>
+
+    <dialog class="app-dialog help-dialog" id="helpDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">60 SANİYEDE ÖĞREN</span>
+      <h2>Nasıl oynanır?</h2>
+      <div class="help-list">
+        <article><b>1</b><div><strong>Renk veya değeri eşleştir</strong><p>Ortadaki kartla aynı renk ya da değerde kart at. Joker her zaman oynanır.</p></div></article>
+        <article><b>2</b><div><strong>Aksiyon kartlarını kullan</strong><p>Atla, Ters, +2 ve +4 kartlarıyla rakibin planını boz.</p></div></article>
+        <article><b>3</b><div><strong>UNO’yu unutma</strong><p>İki kartın kalınca, kartını atmadan önce UNO’ya bas. Yoksa 5 saniye içinde yakalanabilirsin.</p></div></article>
+        <article><b>4</b><div><strong>Eli boşalt ve maçı kazan</strong><p>Belirlenen galibiyet sayısına ilk ulaşan şampiyon olur.</p></div></article>
+      </div>
+    </dialog>
+
+    <dialog class="app-dialog preferences-dialog" id="preferencesDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">CİHAZ AYARLARI</span>
+      <h2>Deneyimini ayarla.</h2>
+      <label class="toggle-row"><span><b>Ses efektleri</b><small>Kart, sıra ve kazanma sesleri.</small></span><input id="preferenceSound" type="checkbox" checked /><i></i></label>
+      <label class="toggle-row"><span><b>Titreşim</b><small>Desteklenen telefonlarda dokunsal geri bildirim.</small></span><input id="preferenceHaptics" type="checkbox" checked /><i></i></label>
+      <label class="toggle-row"><span><b>Azaltılmış hareket</b><small>Daha sakin animasyonlar kullan.</small></span><input id="preferenceMotion" type="checkbox" /><i></i></label>
+      <button class="primary-submit" type="button" data-action="save-preferences">Kaydet <span>✓</span></button>
+    </dialog>
+
+    <dialog class="app-dialog game-menu-dialog" id="gameMenuDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">OYUN MENÜSÜ</span>
+      <h2 id="menuRoomTitle">Uno Pro Max</h2>
+      <button class="menu-row" type="button" data-action="copy-code"><span>⧉</span><div><b>Oda kodunu kopyala</b><small>Arkadaşına gönder</small></div><i>→</i></button>
+      <button class="menu-row" type="button" data-action="open-help"><span>?</span><div><b>Nasıl oynanır?</b><small>Kuralları hızlıca gör</small></div><i>→</i></button>
+      <button class="menu-row danger" type="button" data-action="leave-room"><span>↪</span><div><b>Oyundan ayrıl</b><small>Daha sonra tekrar bağlanabilirsin</small></div><i>→</i></button>
+    </dialog>
+
+    <div class="result-overlay" id="resultOverlay" hidden>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="result-card">
+        <span class="result-icon" id="resultIcon">🏆</span>
+        <small id="resultKicker">EL TAMAMLANDI</small>
+        <h2 id="resultTitle">Kazanan!</h2>
+        <p id="resultText"></p>
+        <div class="scoreboard" id="scoreboard"></div>
+        <button class="primary-submit" id="nextRoundButton" type="button" data-action="next-round">Sonraki el <span>→</span></button>
+        <button class="leave-button" type="button" data-action="leave-room">Ana menüye dön</button>
+      </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay" hidden>
+      <div class="loader-logo"><i>U</i><i>+</i></div>
+      <b id="loadingText">Oda hazırlanıyor…</b>
+    </div>
+
+    <div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+    <noscript>Uno Pro Max’i oynamak için JavaScript’i açmalısın.</noscript>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

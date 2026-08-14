@@ -1,0 +1,13 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomCode": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "!newData.exists() || (newData.child('code').val() === $roomCode && newData.child('players').numChildren() <= 4 && newData.hasChildren(['code', 'hostId', 'status', 'settings', 'players', 'playerOrder']))"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Uno Pro Max",
+  "short_name": "Uno Pro Max",
+  "description": "2–4 kişilik gerçek zamanlı online kart oyunu",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090b19",
+  "theme_color": "#6c5cff",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
