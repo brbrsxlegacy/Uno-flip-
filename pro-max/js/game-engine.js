@@ -22,6 +22,14 @@ export const CARD_LABELS = Object.freeze({
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+function hydrateGame(game) {
+  game.hands = game.hands || {};
+  game.deck = game.deck || [];
+  game.discard = game.discard || [];
+  game.unoArmed = game.unoArmed || {};
+  return game;
+}
+
 export function normalizeSettings(settings = {}) {
   const next = { ...DEFAULT_SETTINGS, ...settings };
   next.startingCards = [5, 7, 10].includes(Number(next.startingCards))
@@ -193,7 +201,7 @@ function finishTurn(game, settings, now, steps = 1) {
 }
 
 export function armUno(sourceGame, playerId) {
-  const game = clone(sourceGame);
+  const game = hydrateGame(clone(sourceGame));
   if (activePlayerId(game) !== playerId) throw new Error("Sıra sende değil.");
   if ((game.hands[playerId] || []).length !== 2) {
     throw new Error("UNO demek için elinde iki kart olmalı.");
@@ -205,7 +213,7 @@ export function armUno(sourceGame, playerId) {
 
 export function playCard(sourceGame, playerId, cardId, chosenColor, settings = {}, now = Date.now()) {
   const normalized = normalizeSettings(settings);
-  const game = clone(sourceGame);
+  const game = hydrateGame(clone(sourceGame));
   clearExpiredUno(game, now);
   if (game.winnerId) throw new Error("Bu el tamamlandı.");
   if (activePlayerId(game) !== playerId) throw new Error("Sıra sende değil.");
@@ -259,7 +267,7 @@ export function playCard(sourceGame, playerId, cardId, chosenColor, settings = {
 
 export function drawCards(sourceGame, playerId, settings = {}, now = Date.now(), random = Math.random) {
   const normalized = normalizeSettings(settings);
-  const game = clone(sourceGame);
+  const game = hydrateGame(clone(sourceGame));
   clearExpiredUno(game, now);
   if (game.winnerId) throw new Error("Bu el tamamlandı.");
   if (activePlayerId(game) !== playerId) throw new Error("Sıra sende değil.");
@@ -298,7 +306,7 @@ export function drawCards(sourceGame, playerId, settings = {}, now = Date.now(),
 
 export function catchUno(sourceGame, catcherId, settings = {}, now = Date.now(), random = Math.random) {
   const normalized = normalizeSettings(settings);
-  const game = clone(sourceGame);
+  const game = hydrateGame(clone(sourceGame));
   const vulnerable = game.unoVulnerable;
   if (!vulnerable || vulnerable.expiresAt <= now) throw new Error("Yakalanacak oyuncu yok.");
   if (vulnerable.playerId === catcherId) throw new Error("Kendini yakalayamazsın.");
@@ -320,7 +328,7 @@ export function catchUno(sourceGame, catcherId, settings = {}, now = Date.now(),
 
 export function timeoutTurn(sourceGame, settings = {}, now = Date.now(), random = Math.random) {
   const normalized = normalizeSettings(settings);
-  const game = clone(sourceGame);
+  const game = hydrateGame(clone(sourceGame));
   if (!game.turnDeadline || now < game.turnDeadline || game.winnerId) {
     throw new Error("Süre henüz dolmadı.");
   }

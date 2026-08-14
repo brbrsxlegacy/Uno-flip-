@@ -162,3 +162,16 @@ test("dört kişilik otomatik simülasyon kazananla biter ve deste bozulmaz", ()
   assert.ok(game.winnerId, "simülasyon hamle sınırı içinde bitmeli");
   assert.ok(players.includes(game.winnerId));
 });
+
+test("Firebase boş UNO alanlarını kaldırsa bile ilk hamle çalışır", () => {
+  const game = startGame(["p1", "p2"], {}, fixedRandom);
+  delete game.unoArmed;
+  delete game.unoVulnerable;
+  const playable = game.hands.p1.find((card) => canPlayCard(card, game, {}));
+  if (playable) {
+    const color = playable.color === "wild" ? "blue" : null;
+    assert.doesNotThrow(() => playCard(game, "p1", playable.id, color, {}, 1000));
+  } else {
+    assert.doesNotThrow(() => drawCards(game, "p1", {}, 1000, fixedRandom));
+  }
+});
