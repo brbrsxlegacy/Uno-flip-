@@ -500,7 +500,18 @@ async function joinRoom(codeValue) {
     // valid invite is not mistaken for a missing room.
     const initialSnapshot = await get(roomRef);
     if (!initialSnapshot.exists()) throw new Error("Bu kodla bir oda bulunamadı.");
-    const result = await runTransaction(roomRef, (room) => {
+    const initialRoom = initialSnapshot.val();
+    let seededFromServerRead = false;
+    const result = await runTransaction(roomRef, (currentRoom) => {
+      // The SDK intentionally invokes transaction updaters with the local
+      // cache first. On a fresh device that value can be null even though the
+      // server room exists. Seed only that first pass with the verified read;
+      // Firebase will then retry against the authoritative server value.
+      let room = currentRoom;
+      if (!room && !seededFromServerRead) {
+        seededFromServerRead = true;
+        room = JSON.parse(JSON.stringify(initialRoom));
+      }
       if (!room) {
         reason = "Bu kodla bir oda bulunamadı.";
         return undefined;

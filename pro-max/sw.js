@@ -1,4 +1,4 @@
-const CACHE_NAME = "uno-pro-max-v6";
+const CACHE_NAME = "uno-pro-max-v7";
 const APP_SHELL = [
   "./",
   "index.html",
