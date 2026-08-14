@@ -1,14 +1,17 @@
 # Uno Pro Max
 
-Uno Pro Max, Firebase Realtime Database ile çalışan 2–4 kişilik gerçek zamanlı bir tarayıcı kart oyunudur. Mobil ve masaüstünde çalışır; oda kodu, yeniden bağlanma, ev kuralları, tur süresi, ceza zinciri, UNO yakalama, hızlı tepkiler ve çok elli maç sistemi içerir.
+Uno Pro Max, Firebase Realtime Database ile çalışan 2–4 kişilik gerçek zamanlı bir tarayıcı kart oyunudur. Mobil ve masaüstünde çalışır; beş oyun modu, oda kodu, yeniden bağlanma, ev kuralları, tur süresi, ceza zinciri, UNO yakalama, hızlı tepkiler ve çok elli maç sistemi içerir.
 
 **Canlı oyun:** https://brbrsxlegacy.github.io/Uno-flip-/pro-max/
 
 ## Özellikler
 
 - 2–4 oyunculu özel odalar
-- 108 kartlık eksiksiz deste
-- Atla, Ters, +2, Renk ve +4 kartları
+- Klasik Pro, Ölümcül, Flip Dance, Kaos ve Turbo modları
+- Moda göre 112–121 kartlık dinamik deste
+- Atla, Ters, +2, Renk, +4, +10, ölümcül +100, FLIP ve El Değiştir kartları
+- Aynı sayıdan art arda kart atılan isteğe bağlı kombo sistemi
+- Çekilen uygun kartı aynı turda oynama veya pas geçme
 - İsteğe bağlı +2 / +4 zinciri
 - Tek kart veya oynanabilir kart gelene kadar çekme
 - 20–60 saniyelik tur süresi ve otomatik hamle
@@ -30,8 +33,8 @@ Kurallar yalnızca Firebase ile anonim giriş yapmış istemcilere erişim verir
 ## Yerel test
 
 ```bash
-node --test tests/game-engine.test.js
-python3 -m http.server 4173
+npm install
+npm run dev
 ```
 
 Ardından `http://localhost:4173` adresini aç.

@@ -23,11 +23,12 @@ import {
   canPlayCard,
   playCard,
   drawCards,
+  finishDeferredTurn,
   armUno,
   catchUno,
   timeoutTurn,
   topCard
-} from "./game-engine.js?v=2";
+} from "./game-engine.js?v=3";
 
 const firebaseConfig = {
   apiKey: "AIzaSyABqkhpL1SMRzRJ9GQLjjZE2IryqpAvMPw",
@@ -133,6 +134,7 @@ const state = {
   heartbeat: null,
   rulesMode: "create",
   pendingWildCardId: null,
+  pendingWildTargetId: null,
   actionBusy: false,
   timeoutAttemptKey: null,
   lastActionKey: null,
@@ -298,6 +300,9 @@ function getProfile() {
 
 function fillRuleForm(settings = state.roomSettings) {
   const normalized = normalizeSettings(settings);
+  $$('[name="settingGameMode"]').forEach((input) => {
+    input.checked = input.value === normalized.gameMode;
+  });
   $("#settingStartingCards").value = String(normalized.startingCards);
   $("#settingTurnTimer").value = String(normalized.turnTimer);
   $("#settingRounds").value = String(normalized.roundsToWin);
@@ -305,17 +310,30 @@ function fillRuleForm(settings = state.roomSettings) {
   $("#settingDrawMode").value = normalized.drawMode;
   $("#settingTheme").value = normalized.tableTheme;
   $("#settingStacking").checked = normalized.stacking;
+  $("#settingCombos").checked = normalized.combos;
+  $("#settingPlayAfterDraw").checked = normalized.playAfterDraw;
+  const modeHints = {
+    classic: "Dengeli deste, el değiştirme kartı ve tüm ev kuralları.",
+    death: "+10 kartları ve karşılanmazsa eli bitiren ölümcül +100.",
+    flipDance: "FLIP kartı elleri döndürür, oyun yönünü tersine çevirir.",
+    chaos: "FLIP, +10, +100 ve el değiştirme aynı destede.",
+    turbo: "5 kart, 20 saniye ve tek galibiyetlik hızlı kapışma."
+  };
+  $("#modeHint").textContent = modeHints[normalized.gameMode];
 }
 
 function readRuleForm() {
   return normalizeSettings({
+    gameMode: $('[name="settingGameMode"]:checked')?.value || "classic",
     startingCards: Number($("#settingStartingCards").value),
     turnTimer: Number($("#settingTurnTimer").value),
     roundsToWin: Number($("#settingRounds").value),
     unoPenalty: Number($("#settingUnoPenalty").value),
     drawMode: $("#settingDrawMode").value,
     tableTheme: $("#settingTheme").value,
-    stacking: $("#settingStacking").checked
+    stacking: $("#settingStacking").checked,
+    combos: $("#settingCombos").checked,
+    playAfterDraw: $("#settingPlayAfterDraw").checked
   });
 }
 
@@ -341,9 +359,12 @@ function updateResumeCard() {
   if (code.length === 6) $("#resumeText").textContent = `${code} odasına geri dön`;
 }
 
-function applyTheme(theme) {
+function applyTheme(theme, gameMode = "classic") {
   document.body.classList.toggle("theme-ice", theme === "ice");
   document.body.classList.toggle("theme-sunset", theme === "sunset");
+  ["death", "flipDance", "chaos", "turbo"].forEach((mode) => {
+    document.body.classList.toggle(`mode-${mode}`, gameMode === mode);
+  });
 }
 
 function playerName(room, id) {
@@ -423,7 +444,7 @@ function subscribeToRoom(code) {
       }
       const previousTurn = state.room?.game ? activePlayerId(state.room.game) : null;
       state.room = room;
-      applyTheme(room.settings?.tableTheme);
+      applyTheme(room.settings?.tableTheme, room.settings?.gameMode);
       renderRoom();
       const nextTurn = room.game ? activePlayerId(room.game) : null;
       if (nextTurn === state.playerId && previousTurn !== state.playerId && room.status === "playing") {
@@ -607,13 +628,13 @@ async function startCurrentGame() {
   }
 }
 
-async function playSelectedCard(cardId, color = null) {
+async function playSelectedCard(cardId, color = null, targetPlayerId = null) {
   if (state.actionBusy) return;
   state.actionBusy = true;
   try {
     await mutateRoom((room) => {
       if (room.status !== "playing" || !room.game) throw new Error("Oyun şu anda aktif değil.");
-      room.game = playCard(room.game, state.playerId, cardId, color, room.settings, Date.now());
+      room.game = playCard(room.game, state.playerId, cardId, color, room.settings, Date.now(), targetPlayerId);
       room.updatedAt = Date.now();
       return scoreFinishedRound(room);
     });
@@ -630,9 +651,11 @@ async function drawForSelf() {
   try {
     await mutateRoom((room) => {
       if (room.status !== "playing" || !room.game) throw new Error("Oyun şu anda aktif değil.");
-      room.game = drawCards(room.game, state.playerId, room.settings, Date.now(), Math.random);
+      room.game = room.game.comboValue || room.game.drawnCardId
+        ? finishDeferredTurn(room.game, state.playerId, room.settings, Date.now())
+        : drawCards(room.game, state.playerId, room.settings, Date.now(), Math.random);
       room.updatedAt = Date.now();
-      return room;
+      return scoreFinishedRound(room);
     });
     sounds.play("draw");
     haptic(18);
@@ -673,7 +696,7 @@ async function advanceTimedOutTurn() {
       if (room.status !== "playing" || !room.game) throw new Error("Tur aktif değil.");
       room.game = timeoutTurn(room.game, room.settings, Date.now(), Math.random);
       room.updatedAt = Date.now();
-      return room;
+      return scoreFinishedRound(room);
     });
   } catch (error) {
     if (!/henüz dolmadı|çakıştı/i.test(error.message)) console.warn(error);
@@ -770,7 +793,7 @@ async function leaveRoom() {
   stopRoomSubscription();
   localStorage.removeItem(STORAGE_KEYS.lastRoom);
   updateUrl();
-  applyTheme("neon");
+  applyTheme("neon", "classic");
   showScreen("home");
   updateResumeCard();
   if (code) showToast("Odadan ayrıldın", `${code} odasından çıktın.`);
@@ -792,12 +815,22 @@ async function sendReaction(emoji) {
 
 function ruleRows(settings) {
   const value = normalizeSettings(settings);
+  const modeNames = {
+    classic: "Klasik Pro",
+    death: "Ölümcül",
+    flipDance: "Flip Dance",
+    chaos: "Kaos",
+    turbo: "Turbo"
+  };
   return [
+    ["Oyun modu", modeNames[value.gameMode]],
     ["Başlangıç eli", `${value.startingCards} kart`],
     ["Tur süresi", value.turnTimer ? `${value.turnTimer} sn` : "Sınırsız"],
     ["Ceza zinciri", value.stacking ? "Açık" : "Kapalı"],
     ["Çekme", value.drawMode === "untilPlayable" ? "Oynayana kadar" : "Tek kart"],
     ["Maç", `${value.roundsToWin} galibiyet`],
+    ["Kombo", value.combos ? "Açık" : "Kapalı"],
+    ["Çekilen kart", value.playAfterDraw ? "Oynanabilir" : "Tur biter"],
     ["UNO cezası", `+${value.unoPenalty} kart`]
   ];
 }
@@ -832,14 +865,24 @@ function renderLobby() {
 }
 
 function cardSymbol(value) {
-  return ({ skip: "⊘", reverse: "↻", draw2: "+2", wild: "◆", wild4: "+4" })[value] || value;
+  return ({
+    skip: "⊘",
+    reverse: "↻",
+    draw2: "+2",
+    wild: "◆",
+    wild4: "+4",
+    swap: "⇄",
+    flip: "FLIP",
+    draw10: "+10",
+    draw100: "+100"
+  })[value] || value;
 }
 
 function cardMarkup(card, selectedColor = null) {
   if (!card) return "";
   const symbol = cardSymbol(card.value);
-  const word = ["skip", "reverse", "wild"].includes(card.value);
-  return `<div class="game-card" data-color="${safeText(card.color)}">
+  const word = ["skip", "reverse", "wild", "swap", "flip"].includes(card.value);
+  return `<div class="game-card" data-color="${safeText(card.color)}" data-value="${safeText(card.value)}">
     <span class="card-corner">${safeText(symbol)}</span>
     <b class="card-center ${word ? "is-word" : ""}">${safeText(symbol)}</b>
     <span class="card-corner bottom">${safeText(symbol)}</span>
@@ -866,6 +909,11 @@ function actionText(room) {
   if (action.type === "uno") return `${actor}: UNO!`;
   if (action.type === "catch") return `${actor}, ${playerName(room, action.targetId)} oyuncusunu yakaladı (+${action.count})`;
   if (action.type === "draw") return `${actor} ${action.count} kart çekti`;
+  if (action.type === "drawPlayable") return `${actor} kart çekti — isterse hemen oynayabilir`;
+  if (action.type === "combo") return `${actor}: ${CARD_LABELS[action.card?.value]} KOMBOSU!`;
+  if (action.type === "comboEnd") return `${actor} komboyu bitirdi`;
+  if (action.type === "pass") return `${actor} çektiği kartı pas geçti`;
+  if (action.type === "death") return `☠ ${actor}, ${playerName(room, action.targetId)} oyuncusunu +100 ile devirdi!`;
   if (action.type === "timeout") return `${actor} süresi dolduğu için ${action.count} kart çekti`;
   if (action.type === "play") return `${actor}: ${CARD_LABELS[action.card?.value] || action.card?.value || "kart"}`;
   return action.text || "Hamle yapıldı";
@@ -904,6 +952,9 @@ function renderGame() {
     : order.filter((id) => id !== state.playerId);
   const positions = opponentPositions(rotated.length);
   const activeId = activePlayerId(game);
+  const modeNames = { classic: "KLASİK PRO", death: "☠ ÖLÜMCÜL", flipDance: "✦ FLIP DANCE", chaos: "⚡ KAOS", turbo: "» TURBO" };
+  const mode = normalizeSettings(room.settings).gameMode;
+  $("#gameModeBadge").textContent = modeNames[mode] || modeNames.classic;
   $("#opponents").innerHTML = rotated.map((id, index) => {
     const player = room.players[id] || { name: "Oyuncu", avatar: "🙂", connected: false };
     const count = game.hands?.[id]?.length || 0;
@@ -921,7 +972,13 @@ function renderGame() {
   const banner = $("#turnBanner");
   banner.classList.toggle("is-self", isSelfTurn);
   $("b", banner).textContent = isSelfTurn ? "SIRA SENDE" : `${active?.name || "Oyuncu"} oynuyor`;
-  $("#turnSubtext").textContent = game.pendingDraw ? `+${game.pendingDraw} ceza bekliyor` : `El ${game.roundNumber || 1}`;
+  $("#turnSubtext").textContent = game.comboValue
+    ? `${game.comboValue} kombosu • devam et veya bitir`
+    : game.drawnCardId
+      ? "Çektiğin kartı oyna veya pas geç"
+      : game.pendingDraw
+        ? `+${game.pendingDraw} ceza bekliyor`
+        : `El ${game.roundNumber || 1}`;
 
   $("#deckCount").textContent = String(game.deck?.length || 0);
   const discard = topCard(game);
@@ -959,10 +1016,16 @@ function renderGame() {
   $("#unoButton").textContent = game.unoArmed?.[state.playerId] ? "HAZIR!" : "UNO!";
   const drawButton = $("#drawButton");
   drawButton.disabled = !isSelfTurn;
-  $("#deckPile").disabled = !isSelfTurn;
-  $("#drawCountLabel").textContent = game.pendingDraw
-    ? `${game.pendingDraw} kart`
-    : normalizeSettings(room.settings).drawMode === "untilPlayable" ? "oynayana kadar" : "1 kart";
+  const heldTurn = isSelfTurn && (game.comboValue || game.drawnCardId);
+  $("#deckPile").disabled = !isSelfTurn || Boolean(heldTurn);
+  $("span", drawButton).textContent = game.comboValue ? "BİTİR" : game.drawnCardId ? "PAS" : "ÇEK";
+  $("#drawCountLabel").textContent = game.comboValue
+    ? "komboyu kapat"
+    : game.drawnCardId
+      ? "sırayı geçir"
+      : game.pendingDraw
+        ? (game.pendingDraw >= 100 ? "ölümcül darbe" : `${game.pendingDraw} kart`)
+        : normalizeSettings(room.settings).drawMode === "untilPlayable" ? "oynayana kadar" : "1 kart";
 
   const vulnerable = game.unoVulnerable;
   const canCatch = vulnerable && vulnerable.playerId !== state.playerId && vulnerable.expiresAt > Date.now() && room.status === "playing";
@@ -1096,6 +1159,20 @@ async function resumeLastRoom() {
   await joinRoom(code);
 }
 
+function openSwapTargetDialog(cardId) {
+  const room = state.room;
+  const order = normalizeOrder(room?.game?.playerOrder).filter((id) => id !== state.playerId && room?.players?.[id]);
+  if (!order.length) throw new Error("El değiştirecek başka oyuncu yok.");
+  state.pendingWildCardId = cardId;
+  state.pendingWildTargetId = null;
+  $("#swapTargets").innerHTML = order.map((id) => {
+    const player = room.players[id];
+    const count = room.game.hands?.[id]?.length || 0;
+    return `<button type="button" data-action="choose-swap-target" data-player-id="${safeText(id)}"><span>${safeText(player.avatar || "🙂")}</span><b>${safeText(player.name)}</b><small>${count} kart</small></button>`;
+  }).join("");
+  openDialog("swapDialog");
+}
+
 async function handleAction(action, element) {
   if (!action) return;
   sounds.unlock();
@@ -1150,9 +1227,14 @@ async function handleAction(action, element) {
       await catchMissedUno();
     } else if (action === "choose-color") {
       const cardId = state.pendingWildCardId;
+      const targetId = state.pendingWildTargetId;
       state.pendingWildCardId = null;
+      state.pendingWildTargetId = null;
       closeDialogs();
-      if (cardId) await playSelectedCard(cardId, element.dataset.color);
+      if (cardId) await playSelectedCard(cardId, element.dataset.color, targetId);
+    } else if (action === "choose-swap-target") {
+      state.pendingWildTargetId = element.dataset.playerId;
+      openDialog("colorDialog");
     } else if (action === "react") {
       await sendReaction(element.dataset.emoji);
     } else if (action === "open-game-menu") {
@@ -1161,6 +1243,7 @@ async function handleAction(action, element) {
       await nextRoundOrMatch();
     } else if (action === "close-dialog") {
       state.pendingWildCardId = null;
+      state.pendingWildTargetId = null;
       closeDialogs();
     }
   } catch (error) {
@@ -1182,8 +1265,11 @@ document.addEventListener("click", async (event) => {
   if (handCard && !handCard.disabled) {
     const cardId = handCard.dataset.cardId;
     const card = state.room?.game?.hands?.[state.playerId]?.find((item) => item.id === cardId);
-    if (card?.color === "wild") {
+    if (card?.value === "swap") {
+      try { openSwapTargetDialog(cardId); } catch (error) { reportError(error); }
+    } else if (card?.color === "wild") {
       state.pendingWildCardId = cardId;
+      state.pendingWildTargetId = null;
       openDialog("colorDialog");
     } else {
       try { await playSelectedCard(cardId); } catch (error) { reportError(error); }
@@ -1203,6 +1289,23 @@ $("#playerName").addEventListener("input", (event) => {
 $("#roomCodeInput").addEventListener("input", (event) => { event.target.value = normalizeCode(event.target.value); });
 $("#roomCodeInput").addEventListener("keydown", (event) => {
   if (event.key === "Enter") handleAction("join-room", event.target);
+});
+document.addEventListener("change", (event) => {
+  if (event.target.name !== "settingGameMode") return;
+  const presets = {
+    classic: { text: "Dengeli deste, el değiştirme kartı ve tüm ev kuralları.", cards: 7, timer: 45, rounds: 3, combos: true, stacking: true },
+    death: { text: "+10 kartları ve karşılanmazsa eli bitiren ölümcül +100.", cards: 7, timer: 30, rounds: 3, combos: true, stacking: true },
+    flipDance: { text: "FLIP kartı elleri döndürür, oyun yönünü tersine çevirir.", cards: 7, timer: 30, rounds: 3, combos: true, stacking: true },
+    chaos: { text: "FLIP, +10, +100 ve el değiştirme aynı destede.", cards: 10, timer: 30, rounds: 3, combos: true, stacking: true },
+    turbo: { text: "5 kart, 20 saniye ve tek galibiyetlik hızlı kapışma.", cards: 5, timer: 20, rounds: 1, combos: true, stacking: true }
+  };
+  const preset = presets[event.target.value] || presets.classic;
+  $("#modeHint").textContent = preset.text;
+  $("#settingStartingCards").value = String(preset.cards);
+  $("#settingTurnTimer").value = String(preset.timer);
+  $("#settingRounds").value = String(preset.rounds);
+  $("#settingCombos").checked = preset.combos;
+  $("#settingStacking").checked = preset.stacking;
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && state.roomCode && state.room?.players?.[state.playerId]) {

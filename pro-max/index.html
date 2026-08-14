@@ -14,9 +14,9 @@
     <meta property="og:url" content="https://brbrsxlegacy.github.io/Uno-flip-/pro-max/" />
     <link rel="canonical" href="https://brbrsxlegacy.github.io/Uno-flip-/pro-max/" />
     <title>Uno Pro Max</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/styles.css?v=2" />
   </head>
   <body>
     <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -46,7 +46,7 @@
             Zincirleme cezalar, UNO yakalama ve hızlı turlarla tam rekabet.
           </p>
           <div class="hero-badges" aria-label="Özellikler">
-            <span>⚡ Anlık oyun</span><span>🔒 Özel oda kodu</span><span>📱 Mobil uyumlu</span>
+            <span>⚡ Anlık oyun</span><span>☠ 5 oyun modu</span><span>📱 Mobil uyumlu</span>
           </div>
         </div>
 
@@ -55,9 +55,9 @@
           <div class="orbit orbit-two"></div>
           <div class="show-card show-red"><span>7</span><b>7</b><span>7</span></div>
           <div class="show-card show-blue"><span>↻</span><b>↻</b><span>↻</span></div>
-          <div class="show-card show-wild"><span>+4</span><b>+</b><span>+4</span></div>
+          <div class="show-card show-wild"><span>+100</span><b>☠</b><span>+100</span></div>
           <div class="floating-chip chip-one">+2 ZİNCİR</div>
-          <div class="floating-chip chip-two">UNO!</div>
+          <div class="floating-chip chip-two">FLIP DANCE</div>
         </div>
 
         <div class="launch-panel panel">
@@ -106,7 +106,7 @@
         <div class="feature-strip">
           <article><span>01</span><div><b>Akıllı oda sistemi</b><p>Bağlantın kopsa bile aynı odaya geri dön.</p></div></article>
           <article><span>02</span><div><b>Ev kuralları</b><p>Başlangıç eli, süre ve ceza seçeneklerini değiştir.</p></div></article>
-          <article><span>03</span><div><b>Gerçek rekabet</b><p>UNO kaçıranı 5 saniye içinde yakala.</p></div></article>
+          <article><span>03</span><div><b>Pro Max kartları</b><p>+10, ölümcül +100, FLIP ve el değiştirme.</p></div></article>
         </div>
       </section>
 
@@ -150,6 +150,7 @@
       <section class="screen game-screen" id="gameScreen" aria-label="Oyun masası">
         <div class="game-hud">
           <div class="hud-room"><small>ODA</small><b id="gameRoomCode">••••••</b><button type="button" data-action="copy-code">⧉</button></div>
+          <div class="game-mode-badge" id="gameModeBadge">KLASİK PRO</div>
           <div class="turn-banner" id="turnBanner"><span></span><b>Oyun hazırlanıyor</b><small id="turnSubtext"></small></div>
           <button class="hud-menu" type="button" data-action="open-game-menu" aria-label="Oyun menüsü">☰</button>
         </div>
@@ -210,6 +211,15 @@
       <span class="dialog-kicker">EV KURALLARI</span>
       <h2>Bu masa senin.</h2>
       <p>Oyun başlamadan önce kuralları istediğin gibi ayarla.</p>
+      <fieldset class="mode-picker">
+        <legend>OYUN MODU</legend>
+        <label><input type="radio" name="settingGameMode" value="classic" checked /><span><i>◆</i><b>Klasik Pro</b><small>Dengeli</small></span></label>
+        <label><input type="radio" name="settingGameMode" value="death" /><span><i>☠</i><b>Ölümcül</b><small>+10 / +100</small></span></label>
+        <label><input type="radio" name="settingGameMode" value="flipDance" /><span><i>⇆</i><b>Flip Dance</b><small>Eller döner</small></span></label>
+        <label><input type="radio" name="settingGameMode" value="chaos" /><span><i>⚡</i><b>Kaos</b><small>Hepsi açık</small></span></label>
+        <label><input type="radio" name="settingGameMode" value="turbo" /><span><i>»</i><b>Turbo</b><small>20 saniye</small></span></label>
+      </fieldset>
+      <p class="mode-hint" id="modeHint">Dengeli deste, el değiştirme kartı ve tüm ev kuralları.</p>
       <div class="settings-grid">
         <label><span>Başlangıç kartı<small>Her oyuncunun ilk eli</small></span><select id="settingStartingCards"><option value="5">5 kart</option><option value="7" selected>7 kart</option><option value="10">10 kart</option></select></label>
         <label><span>Tur süresi<small>Süre dolarsa otomatik çeker</small></span><select id="settingTurnTimer"><option value="0">Sınırsız</option><option value="20">20 saniye</option><option value="30">30 saniye</option><option value="45" selected>45 saniye</option><option value="60">60 saniye</option></select></label>
@@ -218,8 +228,18 @@
         <label><span>Çekme kuralı<small>Kart yoksa nasıl çekilecek</small></span><select id="settingDrawMode"><option value="single" selected>Tek kart çek</option><option value="untilPlayable">Oynayana kadar çek</option></select></label>
         <label><span>Masa teması<small>Herkes aynı temayı görür</small></span><select id="settingTheme"><option value="neon" selected>Neon Arena</option><option value="ice">Buz Sarayı</option><option value="sunset">Gün Batımı</option></select></label>
       </div>
-      <label class="toggle-row"><span><b>Ceza zinciri</b><small>+2 üstüne +2, +4 üstüne +4 atılabilir.</small></span><input id="settingStacking" type="checkbox" checked /><i></i></label>
+      <label class="toggle-row"><span><b>Ceza zinciri</b><small>+2, +4 ve mega kartlar kendi türüyle zincirlenebilir.</small></span><input id="settingStacking" type="checkbox" checked /><i></i></label>
+      <label class="toggle-row"><span><b>Sayı komboları</b><small>Aynı sayıdan birkaç kartı tek turda art arda oyna.</small></span><input id="settingCombos" type="checkbox" checked /><i></i></label>
+      <label class="toggle-row"><span><b>Çektiğin kartı oyna</b><small>Çekilen kart uygunsa aynı turda hemen kullanılabilir.</small></span><input id="settingPlayAfterDraw" type="checkbox" checked /><i></i></label>
       <button class="primary-submit" type="button" data-action="save-rules">Ayarları kaydet <span>✓</span></button>
+    </dialog>
+
+    <dialog class="app-dialog swap-dialog" id="swapDialog">
+      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Kapat">×</button>
+      <span class="dialog-kicker">EL DEĞİŞTİR</span>
+      <h2>Kimin elini kapıyorsun?</h2>
+      <p>Bir oyuncu seç; sonra masanın yeni rengini belirle.</p>
+      <div class="swap-targets" id="swapTargets"></div>
     </dialog>
 
     <dialog class="app-dialog color-dialog" id="colorDialog">
@@ -240,9 +260,9 @@
       <h2>Nasıl oynanır?</h2>
       <div class="help-list">
         <article><b>1</b><div><strong>Renk veya değeri eşleştir</strong><p>Ortadaki kartla aynı renk ya da değerde kart at. Joker her zaman oynanır.</p></div></article>
-        <article><b>2</b><div><strong>Aksiyon kartlarını kullan</strong><p>Atla, Ters, +2 ve +4 kartlarıyla rakibin planını boz.</p></div></article>
-        <article><b>3</b><div><strong>UNO’yu unutma</strong><p>İki kartın kalınca, kartını atmadan önce UNO’ya bas. Yoksa 5 saniye içinde yakalanabilirsin.</p></div></article>
-        <article><b>4</b><div><strong>Eli boşalt ve maçı kazan</strong><p>Belirlenen galibiyet sayısına ilk ulaşan şampiyon olur.</p></div></article>
+        <article><b>2</b><div><strong>Pro Max kartlarını kullan</strong><p>El Değiştir rakiple elleri takas eder. FLIP elleri döndürür ve yönü tersine çevirir.</p></div></article>
+        <article><b>3</b><div><strong>Ölümcül mod</strong><p>+10 kart çektirir. +100 karşılanamazsa hedef oyuncu eli anında kaybeder.</p></div></article>
+        <article><b>4</b><div><strong>Kombo ve UNO</strong><p>Aynı sayıdan kartları art arda at; iki kartın kalınca önce UNO’ya bas.</p></div></article>
       </div>
     </dialog>
 
@@ -285,7 +305,7 @@
 
     <div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
     <noscript>Uno Pro Max’i oynamak için JavaScript’i açmalısın.</noscript>
-    <script type="module" src="js/app.js?v=5"></script>
-    <!-- Uno Pro Max live build 7 -->
+    <script type="module" src="js/app.js?v=6"></script>
+    <!-- Uno Pro Max live build 8 -->
   </body>
 </html>

@@ -6,6 +6,7 @@ import {
   canPlayCard,
   playCard,
   drawCards,
+  finishDeferredTurn,
   catchUno,
   armUno,
   timeoutTurn,
@@ -17,10 +18,23 @@ import {
 const fixedRandom = () => 0.42;
 const players = ["p1", "p2", "p3", "p4"];
 
-test("destede 108 benzersiz kart bulunur", () => {
+test("klasik destede el değiştirme dahil 112 benzersiz kart bulunur", () => {
   const deck = createDeck();
-  assert.equal(deck.length, 108);
-  assert.equal(new Set(deck.map((card) => card.id)).size, 108);
+  assert.equal(deck.length, 112);
+  assert.equal(new Set(deck.map((card) => card.id)).size, 112);
+  assert.equal(deck.filter((card) => card.value === "swap").length, 4);
+});
+
+test("oyun modları kendi özel kartlarını desteye ekler", () => {
+  const death = createDeck({ gameMode: "death" });
+  const flip = createDeck({ gameMode: "flipDance" });
+  const chaos = createDeck({ gameMode: "chaos" });
+  assert.equal(death.length, 117);
+  assert.equal(death.filter((card) => card.value === "draw10").length, 4);
+  assert.equal(death.filter((card) => card.value === "draw100").length, 1);
+  assert.equal(flip.length, 116);
+  assert.equal(flip.filter((card) => card.value === "flip").length, 4);
+  assert.equal(chaos.length, 121);
 });
 
 test("oyun 2-4 kişi sınırını uygular", () => {
@@ -33,7 +47,7 @@ test("başlangıçta kartlar eksiksiz ve eller doğru dağıtılır", () => {
   const game = startGame(players, { startingCards: 7 }, fixedRandom, 1000);
   players.forEach((id) => assert.equal(game.hands[id].length, 7));
   assert.equal(game.discard.length, 1);
-  assert.equal(game.deck.length, 79);
+  assert.equal(game.deck.length, 83);
   assert.equal(game.turnDeadline, 46000);
   assertGameIntegrity(game);
 });
@@ -153,7 +167,10 @@ test("dört kişilik otomatik simülasyon kazananla biter ve deste bozulmaz", ()
     if (options.length) {
       const card = options[Math.floor(random() * options.length)];
       const color = card.color === "wild" ? ["red", "blue", "green", "yellow"][Math.floor(random() * 4)] : null;
-      game = playCard(game, player, card.id, color, settings, move + 1);
+      const target = card.value === "swap"
+        ? game.playerOrder.find((id) => id !== player)
+        : null;
+      game = playCard(game, player, card.id, color, settings, move + 1, target);
     } else {
       game = drawCards(game, player, settings, move + 1, random);
     }
@@ -161,6 +178,82 @@ test("dört kişilik otomatik simülasyon kazananla biter ve deste bozulmaz", ()
   }
   assert.ok(game.winnerId, "simülasyon hamle sınırı içinde bitmeli");
   assert.ok(players.includes(game.winnerId));
+});
+
+test("el değiştir kartı seçilen oyuncuyla elleri takas eder", () => {
+  const game = startGame(["p1", "p2"], {}, fixedRandom);
+  game.hands.p1 = [
+    { id: "swap-test", color: "wild", value: "swap" },
+    { id: "mine", color: "red", value: "3" }
+  ];
+  game.hands.p2 = [
+    { id: "theirs-1", color: "blue", value: "4" },
+    { id: "theirs-2", color: "green", value: "8" }
+  ];
+  const next = playCard(game, "p1", "swap-test", "yellow", {}, 1000, "p2");
+  assert.deepEqual(next.hands.p1.map((card) => card.id), ["theirs-1", "theirs-2"]);
+  assert.deepEqual(next.hands.p2.map((card) => card.id), ["mine"]);
+});
+
+test("FLIP kartı elleri döndürür ve yönü değiştirir", () => {
+  const game = startGame(["p1", "p2", "p3"], { gameMode: "flipDance" }, fixedRandom);
+  game.hands.p1 = [{ id: "flip-test", color: "wild", value: "flip" }, { id: "a", color: "red", value: "1" }];
+  game.hands.p2 = [{ id: "b", color: "blue", value: "2" }];
+  game.hands.p3 = [{ id: "c", color: "green", value: "3" }];
+  const next = playCard(game, "p1", "flip-test", "red", { gameMode: "flipDance" }, 1000);
+  assert.equal(next.direction, -1);
+  assert.deepEqual(next.hands.p2.map((card) => card.id), ["a"]);
+  assert.deepEqual(next.hands.p3.map((card) => card.id), ["b"]);
+  assert.deepEqual(next.hands.p1.map((card) => card.id), ["c"]);
+});
+
+test("sayı kombosu sırayı oyuncuda tutar ve elle bitirilebilir", () => {
+  const settings = { combos: true };
+  const game = startGame(["p1", "p2"], settings, fixedRandom);
+  game.hands.p1 = [
+    { id: "five-a", color: "red", value: "5" },
+    { id: "five-b", color: "blue", value: "5" },
+    { id: "stay", color: "green", value: "7" }
+  ];
+  game.discard.push({ id: "combo-top", color: "red", value: "9" });
+  game.currentColor = "red";
+  const combo = playCard(game, "p1", "five-a", null, settings, 1000);
+  assert.equal(activePlayerId(combo), "p1");
+  assert.equal(combo.comboValue, "5");
+  assert.equal(canPlayCard(combo.hands.p1.find((card) => card.id === "five-b"), combo, settings), true);
+  const ended = finishDeferredTurn(combo, "p1", settings, 2000);
+  assert.equal(activePlayerId(ended), "p2");
+  assert.equal(ended.comboValue, null);
+});
+
+test("çekilen uygun kart ayar açıksa aynı turda oynanabilir", () => {
+  const settings = { playAfterDraw: true };
+  const game = startGame(["p1", "p2"], settings, fixedRandom);
+  game.discard.push({ id: "draw-top", color: "red", value: "9" });
+  game.currentColor = "red";
+  game.deck.push({ id: "draw-playable", color: "red", value: "3" });
+  const drawn = drawCards(game, "p1", settings, 1000, fixedRandom);
+  assert.equal(activePlayerId(drawn), "p1");
+  assert.equal(drawn.drawnCardId, "draw-playable");
+  const passed = finishDeferredTurn(drawn, "p1", settings, 2000);
+  assert.equal(activePlayerId(passed), "p2");
+});
+
+test("ölümcül modda +10 çektirir, +100 karşılanmazsa eli bitirir", () => {
+  const settings = { gameMode: "death", stacking: true };
+  const tenGame = startGame(["p1", "p2"], settings, fixedRandom);
+  tenGame.hands.p1.unshift({ id: "ten", color: "wild", value: "draw10" });
+  const tenPlayed = playCard(tenGame, "p1", "ten", "blue", settings, 1000);
+  const before = tenPlayed.hands.p2.length;
+  const tenTaken = drawCards(tenPlayed, "p2", settings, 2000, fixedRandom);
+  assert.equal(tenTaken.hands.p2.length, before + 10);
+
+  const deathGame = startGame(["p1", "p2"], settings, fixedRandom);
+  deathGame.hands.p1.unshift({ id: "hundred", color: "wild", value: "draw100" });
+  const armed = playCard(deathGame, "p1", "hundred", "red", settings, 1000);
+  const dead = drawCards(armed, "p2", settings, 2000, fixedRandom);
+  assert.equal(dead.winnerId, "p1");
+  assert.equal(dead.lastAction.type, "death");
 });
 
 test("Firebase boş UNO alanlarını kaldırsa bile ilk hamle çalışır", () => {

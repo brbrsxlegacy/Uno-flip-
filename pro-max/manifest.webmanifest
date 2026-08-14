@@ -1,7 +1,7 @@
 {
   "name": "Uno Pro Max",
   "short_name": "Uno Pro Max",
-  "description": "2–4 kişilik gerçek zamanlı online kart oyunu",
+  "description": "Ölümcül, Flip Dance, Kaos ve Turbo modlu 2–4 kişilik online kart oyunu",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#090b19",
