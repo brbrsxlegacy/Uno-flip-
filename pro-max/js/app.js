@@ -495,6 +495,11 @@ async function joinRoom(codeValue) {
   let reason = "Oda bulunamadı.";
   try {
     const roomRef = ref(database, `rooms/${code}`);
+    // Realtime Database transactions can invoke the updater with null before
+    // remote data has reached the local cache. Warm the exact room first so a
+    // valid invite is not mistaken for a missing room.
+    const initialSnapshot = await get(roomRef);
+    if (!initialSnapshot.exists()) throw new Error("Bu kodla bir oda bulunamadı.");
     const result = await runTransaction(roomRef, (room) => {
       if (!room) {
         reason = "Bu kodla bir oda bulunamadı.";
